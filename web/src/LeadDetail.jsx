@@ -34,7 +34,7 @@ export default function LeadDetail({ id, onBack }) {
     try {
       await api(`/leads/${id}/notes`, { method: 'POST', body: { text: trimmed } });
       setText('');
-      setNoteStatus('Note recorded in dossier.');
+      setNoteStatus('Note saved to lead.');
       await load();
     } catch (err) {
       setNoteError(err.message);
@@ -46,33 +46,43 @@ export default function LeadDetail({ id, onBack }) {
   return (
     <section aria-label="Client dossier">
       <div style={{ marginBlockEnd: '1rem' }}>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
-          ← Back to enquiries ledger
+        <button type="button" className="btn btn-secondary btn-sm btn-pill" onClick={onBack}>
+          ← Back to enquiries
         </button>
       </div>
 
       {error && (
         <div className="alert alert-error" role="alert">
           <span>{error}</span>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
-            Return to list
+          <button type="button" className="btn btn-secondary btn-sm btn-pill" onClick={onBack}>
+            Return to inbox
           </button>
         </div>
       )}
 
-      {!error && !lead && <div className="paper-card empty-box">Opening dossier…</div>}
+      {!error && !lead && (
+        <div className="card">
+          <div className="tape-list" aria-label="Loading lead details">
+            <div className="skeleton-row" style={{ height: '108px' }} />
+            <div className="skeleton-row" />
+          </div>
+        </div>
+      )}
 
       {lead && (
         <div className="dossier-grid">
           <div className="dossier-main">
-            <article className="ledger-card">
+            <article className="card">
               <div className="dossier-top">
                 <StampAvatar name={lead.name} tone={lead.team} size="lg" />
                 <div style={{ flex: 1, minInlineSize: '180px' }}>
-                  <p className="masthead-eyebrow" style={{ marginBlockEnd: '0.15rem' }}>
-                    Client dossier · #{String(lead.id).padStart(4, '0')}
+                  <p className="eyebrow-pill" style={{ marginBlockEnd: '0.45rem' }}>
+                    Lead #{String(lead.id).padStart(4, '0')}
                   </p>
-                  <h1 className="dossier-name">{lead.name}</h1>
+                  <h1 className="dossier-name">
+                    {lead.name}
+                    <span className="brand-dot">.</span>
+                  </h1>
                 </div>
                 <TeamStamp team={lead.team} />
               </div>
@@ -85,12 +95,10 @@ export default function LeadDetail({ id, onBack }) {
               </div>
             </article>
 
-            <article className="paper-card">
-              <div className="panel-header">
-                <h2 className="panel-label">Activity notes ({lead.notes.length})</h2>
-                <span className="mono muted" style={{ fontSize: '0.72rem' }}>
-                  CHRONOLOGICAL
-                </span>
+            <article className="card">
+              <div className="queue-head" style={{ marginBlockEnd: '1rem' }}>
+                <h2 className="card-label">Activity notes ({lead.notes.length})</h2>
+                <span className="time-badge">Chronological</span>
               </div>
 
               {lead.notes.length === 0 ? (
@@ -105,7 +113,7 @@ export default function LeadDetail({ id, onBack }) {
                       <div className="timeline-body">
                         <div className="timeline-head">
                           <strong>{n.author}</strong>
-                          <span className="mono muted" style={{ fontSize: '0.74rem' }}>
+                          <span className="muted tabular" style={{ fontSize: '0.75rem' }}>
                             {formatIST(n.created_at)}
                           </span>
                         </div>
@@ -139,34 +147,31 @@ export default function LeadDetail({ id, onBack }) {
                       {noteError}
                     </span>
                   ) : (
-                    <span id="note-help" className="field-hint mono">
+                    <span id="note-help" className="field-hint tabular">
                       {text.trim().length} chars · visible to team members with access
                     </span>
                   )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                  <button type="submit" className="btn btn-primary" disabled={saving}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                  <button type="submit" className="btn btn-mojito btn-pill" disabled={saving}>
                     {saving ? 'Saving…' : 'Save note'}
                   </button>
                   {noteStatus && (
-                    <span
-                      className="mono"
-                      style={{ fontSize: '0.8rem', color: '#0b4637' }}
-                      role="status"
-                      aria-live="polite"
+                    <output
+                      style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--mm-green-dk)' }}
                     >
                       {noteStatus}
-                    </span>
+                    </output>
                   )}
                 </div>
               </form>
             </article>
           </div>
 
-          <aside className="paper-card" aria-label="Lead metadata">
-            <div className="panel-header">
-              <h2 className="panel-label">Contact record</h2>
+          <aside className="card meta-card" aria-label="Lead metadata">
+            <div className="queue-head" style={{ marginBlockEnd: '1rem' }}>
+              <h2 className="card-label">Contact record</h2>
             </div>
             <dl className="meta-dl">
               <div>
@@ -201,7 +206,7 @@ export default function LeadDetail({ id, onBack }) {
               </div>
               <div>
                 <dt>Received</dt>
-                <dd className="mono" style={{ fontSize: '0.82rem' }}>
+                <dd className="tabular" style={{ fontSize: '0.84rem' }}>
                   {formatIST(lead.created_at)} IST
                 </dd>
               </div>

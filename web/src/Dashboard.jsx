@@ -4,8 +4,8 @@ import { StampAvatar, TeamStamp } from './theme.jsx';
 
 function getScopeLabel(user) {
   if (!user) return 'Loading scope…';
-  if (user.role === 'admin') return 'All teams (Sales & Accounts)';
-  if (user.role === 'manager') return `${user.team} team ledger`;
+  if (user.role === 'admin') return 'All teams · Sales & Accounts';
+  if (user.role === 'manager') return `${user.team} team inbox`;
   return `Assigned & unassigned · ${user.team}`;
 }
 
@@ -60,12 +60,18 @@ export default function Dashboard({ currentUser, onOpenLead, onViewAll, onOpenFo
 
   let recentContent;
   if (!leads) {
-    recentContent = <div className="empty-box">Loading recent arrivals…</div>;
+    recentContent = (
+      <div className="tape-list" aria-label="Loading recent arrivals">
+        <div className="skeleton-row" />
+        <div className="skeleton-row" />
+        <div className="skeleton-row" />
+      </div>
+    );
   } else if (recentLeads.length === 0) {
     recentContent = (
       <div className="empty-box">
         <p>No enquiries visible for this operator yet.</p>
-        <button type="button" className="btn btn-secondary" onClick={onOpenForm}>
+        <button type="button" className="btn btn-mojito btn-pill" onClick={onOpenForm}>
           Submit a test enquiry
         </button>
       </div>
@@ -83,8 +89,13 @@ export default function Dashboard({ currentUser, onOpenLead, onViewAll, onOpenFo
                 <span className="tape-email">{lead.email}</span>
               </span>
               <TeamStamp team={lead.team} />
-              <span className="tape-owner">{lead.owner_name ?? 'Unassigned'}</span>
+              <span className="tape-owner">
+                {lead.owner_name ?? <span className="unassigned-pill">Unassigned</span>}
+              </span>
               <span className="tape-time">{formatIST(lead.created_at)}</span>
+              <span className="arrow-chip" aria-hidden="true">
+                ↗
+              </span>
             </button>
           </li>
         ))}
@@ -96,110 +107,170 @@ export default function Dashboard({ currentUser, onOpenLead, onViewAll, onOpenFo
     <section aria-label="Desk overview">
       <header className="masthead">
         <div>
-          <p className="masthead-eyebrow">Operations ledger</p>
-          <h1>Today&apos;s desk</h1>
+          <p className="eyebrow-pill">Operations Workspace</p>
+          <h1>
+            Today&apos;s desk<span className="brand-dot">.</span>
+          </h1>
           <p className="masthead-sub">
-            Scope: <strong>{scopeText}</strong>
+            <span>Active scope</span>
+            <span className="scope-chip">{scopeText}</span>
           </p>
         </div>
         <div className="masthead-actions">
-          <button type="button" className="btn btn-secondary" onClick={onViewAll}>
-            Open ledger
+          <button type="button" className="btn btn-secondary btn-pill" onClick={() => onViewAll()}>
+            View all enquiries →
           </button>
-          <button type="button" className="btn btn-ink" onClick={onOpenForm}>
+          <button
+            type="button"
+            className="btn btn-mojito btn-pill mobile-only-cta"
+            onClick={onOpenForm}
+          >
             + Log enquiry
           </button>
         </div>
       </header>
 
       {error && (
-        <div className="alert alert-error" role="alert" style={{ marginBlockStart: '1.25rem' }}>
+        <div className="alert alert-error" role="alert" style={{ marginBlockStart: '1.1rem' }}>
           <span>{error}</span>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={load}>
+          <button type="button" className="btn btn-secondary btn-sm btn-pill" onClick={load}>
             Retry
           </button>
         </div>
       )}
 
-      <div className="hero-grid" style={{ marginBlockStart: '1.5rem' }}>
-        <article className="hero-counter-card">
+      <div className="bento-grid" style={{ marginBlockStart: '1.25rem' }}>
+        <article className="card-dark hero-counter-card">
           <div className="hero-top">
-            <span className="hero-kicker">Leads received today</span>
-            <span className="pulse-badge">
-              <span className="pulse-dot" aria-hidden="true" /> Live DB count
+            <h2 className="card-label card-label-dark">Leads received today</h2>
+            <span className="live-pill">
+              <span className="pulse-dot" aria-hidden="true" /> Live count
             </span>
           </div>
-          <div className="hero-number">{stats ? stats.leadsToday : '—'}</div>
+
+          <div className="hero-metric-row">
+            <div className="hero-number">{stats ? stats.leadsToday : '—'}</div>
+            <button
+              type="button"
+              className="hero-jump-btn"
+              aria-label="Open enquiries inbox"
+              onClick={() => onViewAll()}
+            >
+              ↗
+            </button>
+          </div>
+
           <div className="hero-bottom">
             <span className="mono">00:00 → 23:59 IST</span>
-            <span>Shared across every API instance</span>
+            <span>Synced across instances</span>
           </div>
         </article>
 
-        <div className="hero-stack">
-          <article className="paper-card">
-            <div className="panel-header">
-              <h2 className="panel-label">Queue split</h2>
-              <span className="queue-unassigned">{unassignedCount} unassigned</span>
-            </div>
-            <div className="queue-figures">
-              <strong className="queue-total">{leads ? totalVisible : '—'}</strong>
-              <span className="muted" style={{ fontSize: '0.84rem' }}>
-                visible enquiries
-              </span>
-            </div>
-            <div
-              className="split-meter"
-              role="img"
-              aria-label={`Sales ${salesCount}, Accounts ${accountsCount}`}
-            >
-              <span className="split-meter-sales" style={{ width: `${salesPct}%` }} />
-            </div>
-            <div className="split-legend">
-              <span>SALES · {salesCount}</span>
-              <span>ACCOUNTS · {accountsCount}</span>
-            </div>
-          </article>
-
-          <article className="paper-card digest-ticket">
-            <div className="panel-header" style={{ marginBlockEnd: 0 }}>
-              <h2 className="panel-label">Daily summary dispatch</h2>
-              <span className="mono muted" style={{ fontSize: '0.72rem' }}>
-                09:00 IST
-              </span>
-            </div>
-            <p className="digest-meta">
-              Compiles yesterday&apos;s IST enquiries and queues the digest email to{' '}
-              <span className="mono">sales-head@leaddesk.example</span>.
-            </p>
+        <article className="card-mint queue-card">
+          <div className="queue-head">
+            <h2 className="card-label">Queue split</h2>
             <button
               type="button"
-              className="btn btn-primary"
+              className="quick-filter-btn"
+              onClick={() => onViewAll({ owner: 'unassigned' })}
+            >
+              {unassignedCount} unassigned
+            </button>
+          </div>
+
+          <div className="queue-figures">
+            <strong className="queue-total">{leads ? totalVisible : '—'}</strong>
+            <span className="muted" style={{ fontSize: '0.84rem' }}>
+              visible enquiries
+            </span>
+          </div>
+
+          <div
+            className="split-meter"
+            role="img"
+            aria-label={`Sales ${salesCount}, Accounts ${accountsCount}`}
+          >
+            <span className="split-meter-sales" style={{ width: `${salesPct}%` }} />
+          </div>
+
+          <div className="split-chips">
+            <button
+              type="button"
+              className="split-chip"
+              onClick={() => onViewAll({ team: 'sales' })}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <span
+                  className="split-dot"
+                  style={{ background: 'var(--mm-green)' }}
+                  aria-hidden="true"
+                />{' '}
+                Sales
+              </span>
+              <strong>{salesCount}</strong>
+            </button>
+            <button
+              type="button"
+              className="split-chip"
+              onClick={() => onViewAll({ team: 'accounts' })}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <span
+                  className="split-dot"
+                  style={{ background: 'var(--mm-teal)' }}
+                  aria-hidden="true"
+                />{' '}
+                Accounts
+              </span>
+              <strong>{accountsCount}</strong>
+            </button>
+          </div>
+        </article>
+
+        <article className="card digest-card">
+          <div className="queue-head">
+            <h2 className="card-label">Morning digest</h2>
+            <span className="time-badge">09:00 IST</span>
+          </div>
+
+          <p className="digest-meta">
+            Queues yesterday&apos;s IST leads summary to:
+            <br />
+            <code>sales-head@leaddesk.example</code>
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+            <button
+              type="button"
+              className="btn btn-citrus btn-pill"
               onClick={sendDigest}
               disabled={sendingDigest}
             >
-              {sendingDigest ? 'Dispatching summary…' : "Send yesterday's summary now"}
+              {sendingDigest ? 'Sending summary…' : "Send yesterday's summary →"}
             </button>
             {digest && (
-              <div className="alert alert-success" role="status" aria-live="polite">
+              <output className="alert alert-success">
                 <span>
-                  Dispatched <strong>{digest.date}</strong> · {digest.count}{' '}
-                  {digest.count === 1 ? 'lead' : 'leads'} logged in outbox.
+                  Queued <strong>{digest.date}</strong> · {digest.count}{' '}
+                  {digest.count === 1 ? 'lead' : 'leads'} in outbox.
                 </span>
-              </div>
+              </output>
             )}
-          </article>
-        </div>
+          </div>
+        </article>
       </div>
 
-      <article className="ledger-card" style={{ marginBlockStart: '1.75rem' }}>
+      <article className="card" style={{ marginBlockStart: '1.25rem' }}>
         <div className="section-head">
           <h2>Recent arrivals</h2>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onViewAll}>
-            Full ledger →
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm btn-pill"
+            onClick={() => onViewAll()}
+          >
+            Open full inbox →
           </button>
         </div>
-
         {recentContent}
       </article>
     </section>

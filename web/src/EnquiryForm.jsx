@@ -99,43 +99,45 @@ export default function EnquiryForm() {
     <section aria-label="Embedded client enquiry form">
       <div className="specimen-grid">
         <div className="specimen-dark">
-          <p className="masthead-eyebrow" style={{ color: '#fdba74', margin: 0 }}>
-            Public embed specimen
+          <p className="eyebrow-pill eyebrow-pill-dark" style={{ margin: 0, alignSelf: 'start' }}>
+            Public Embed Form
           </p>
-          <h1>Send us your brief.</h1>
+          <h1>
+            Send us your brief<span className="brand-dot">.</span>
+          </h1>
           <p>
             This exact form runs on client websites. Every submission carries a unique idempotency
-            key so flaky mobile networks and double-taps only create one lead and send one email.
+            key so slow mobile networks and double-taps only create one lead and send one email.
           </p>
 
           <ol className="flow-steps">
             <li>
-              <span className="flow-num">01</span>
+              <span className="flow-num flow-num-lime">01</span>
               <div>
                 <strong>Unique key issued</strong>
                 <span>Fresh UUID generated once per enquiry draft.</span>
               </div>
             </li>
             <li>
-              <span className="flow-num">02</span>
+              <span className="flow-num flow-num-yellow">02</span>
               <div>
                 <strong>Saved before dispatch</strong>
                 <span>Database unique index prevents concurrent duplicates.</span>
               </div>
             </li>
             <li>
-              <span className="flow-num">03</span>
+              <span className="flow-num flow-num-teal">03</span>
               <div>
                 <strong>Instant team routing</strong>
-                <span>Drops straight into the Sales or Accounts ledger.</span>
+                <span>Drops straight into the Sales or Accounts inbox.</span>
               </div>
             </li>
           </ol>
         </div>
 
-        <article className="ledger-card">
+        <article className="card" style={{ padding: '1.75rem' }}>
           <h2 id="enquiry-form-heading" className="form-title">
-            New enquiry
+            New enquiry<span className="brand-dot">.</span>
           </h2>
 
           <form
@@ -237,10 +239,8 @@ export default function EnquiryForm() {
                     checked={form.team === 'sales'}
                     onChange={update('team')}
                   />
-                  <span>
-                    <strong>New project</strong>
-                    <small>Sales desk</small>
-                  </span>
+                  <strong>New project</strong>
+                  <small>Sales desk</small>
                 </label>
 
                 <label className="radio-tile" htmlFor="team-accounts">
@@ -252,10 +252,8 @@ export default function EnquiryForm() {
                     checked={form.team === 'accounts'}
                     onChange={update('team')}
                   />
-                  <span>
-                    <strong>Billing question</strong>
-                    <small>Accounts desk</small>
-                  </span>
+                  <strong>Billing question</strong>
+                  <small>Accounts desk</small>
                 </label>
               </div>
             </fieldset>
@@ -290,19 +288,24 @@ export default function EnquiryForm() {
               )}
             </div>
 
-            <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
+            <button
+              type="submit"
+              className="btn btn-mojito btn-pill btn-block"
+              disabled={submitting}
+            >
               {submitting ? 'Submitting…' : 'Send enquiry →'}
             </button>
 
-            {status && (
-              <div
-                className={ALERT_CLASS_BY_TYPE[status.type] ?? 'alert alert-info'}
-                role={status.type === 'error' ? 'alert' : 'status'}
-                aria-live="polite"
-              >
-                {status.text}
-              </div>
-            )}
+            {status &&
+              (status.type === 'error' ? (
+                <div className={ALERT_CLASS_BY_TYPE.error} role="alert">
+                  {status.text}
+                </div>
+              ) : (
+                <output className={ALERT_CLASS_BY_TYPE[status.type] ?? 'alert alert-info'}>
+                  {status.text}
+                </output>
+              ))}
           </form>
         </article>
       </div>

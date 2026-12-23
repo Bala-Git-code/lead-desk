@@ -7,15 +7,16 @@ import { api, formatISTClock, formatISTToday, getUser, setUser } from './api.js'
 import { DeskStyles, LogoMark, StampAvatar } from './theme.jsx';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', index: '01', label: 'Desk overview' },
-  { id: 'leads', index: '02', label: 'Enquiries' },
-  { id: 'form', index: '03', label: 'Contact form' },
+  { id: 'dashboard', label: 'Overview' },
+  { id: 'leads', label: 'Enquiries' },
+  { id: 'form', label: 'Contact form' },
 ];
 
 export default function App() {
   const [users, setUsers] = useState([]);
   const [userId, setUserId] = useState(getUser());
   const [page, setPage] = useState({ name: 'dashboard' });
+  const [listPreset, setListPreset] = useState(null);
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -40,88 +41,98 @@ export default function App() {
   function switchUser(id) {
     setUser(id);
     setUserId(id);
+    setListPreset(null);
     setPage((prev) => (prev.name === 'lead' ? { name: 'leads' } : prev));
+  }
+
+  function openLeads(preset = null) {
+    setListPreset(preset ? { ...preset, nonce: Date.now() } : null);
+    setPage({ name: 'leads' });
   }
 
   return (
     <>
       <DeskStyles />
       <div className="desk-shell">
-        <aside className="rail" aria-label="Workspace navigation">
-          <button
-            type="button"
-            className="brand-btn"
-            onClick={() => setPage({ name: 'dashboard' })}
-          >
-            <LogoMark />
-            <span className="brand-stack">
-              <span className="brand-title">Lead Desk</span>
-              <span className="brand-kicker">Edition 1.4 · IST</span>
-            </span>
-          </button>
-
-          <div className="rail-clock" aria-label="Current time in India">
-            <span className="rail-clock-label">Mumbai Desk Clock</span>
-            <span className="rail-clock-time">{formatISTClock(now)} IST</span>
-            <span className="rail-clock-date">{formatISTToday()}</span>
-          </div>
-
-          <nav className="rail-nav" aria-label="Primary">
-            {NAV_ITEMS.map((item) => {
-              const isCurrent =
-                page.name === item.id || (item.id === 'leads' && page.name === 'lead');
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="rail-nav-btn"
-                  aria-current={isCurrent ? 'page' : undefined}
-                  onClick={() => setPage({ name: item.id })}
-                >
-                  <span className="rail-nav-idx" aria-hidden="true">
-                    {item.index}
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="rail-footer">
-            <div className="rail-operator">
-              <StampAvatar name={currentUser?.name ?? 'User'} tone="dark" size="sm" />
-              <div className="rail-operator-meta">
-                <span className="rail-operator-name">{currentUser?.name ?? 'Loading…'}</span>
-                <span className="rail-operator-role">
-                  {currentUser ? `${currentUser.role} · ${currentUser.team}` : 'connecting'}
+        <header className="topbar-wrap">
+          <div className="topbar">
+            <button
+              type="button"
+              className="brand-btn"
+              onClick={() => setPage({ name: 'dashboard' })}
+            >
+              <LogoMark />
+              <span className="brand-stack">
+                <span className="brand-title">
+                  Lead Desk<span className="brand-dot">.</span>
                 </span>
-              </div>
-            </div>
+                <span className="brand-kicker">Marketing Mojito</span>
+              </span>
+            </button>
 
-            <div className="rail-select-wrap">
-              <label htmlFor="current-user" className="rail-select-label">
-                Switch operator
-              </label>
-              <select
-                id="current-user"
-                name="current_user"
-                className="rail-select"
-                value={userId}
-                onChange={(e) => switchUser(Number(e.target.value))}
+            <nav className="nav-pill" aria-label="Primary">
+              {NAV_ITEMS.map((item) => {
+                const isCurrent =
+                  page.name === item.id || (item.id === 'leads' && page.name === 'lead');
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="nav-pill-btn"
+                    aria-current={isCurrent ? 'page' : undefined}
+                    onClick={() => {
+                      if (item.id === 'leads') {
+                        openLeads(null);
+                      } else {
+                        setPage({ name: item.id });
+                      }
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="topbar-right">
+              <div className="clock-pill" aria-label="Current time in India">
+                <span className="clock-dot" aria-hidden="true" /> {formatISTClock(now)} IST
+              </div>
+
+              <div className="operator-pill">
+                <StampAvatar name={currentUser?.name ?? 'User'} tone="dark" size="sm" />
+                <label htmlFor="current-user" className="visually-hidden">
+                  Switch operator
+                </label>
+                <select
+                  id="current-user"
+                  name="current_user"
+                  className="operator-select"
+                  value={userId}
+                  onChange={(e) => switchUser(Number(e.target.value))}
+                >
+                  {users.length === 0 ? (
+                    <option value={userId}>Loading…</option>
+                  ) : (
+                    users.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} · {u.role}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-mojito btn-pill btn-sm topbar-cta"
+                onClick={() => setPage({ name: 'form' })}
               >
-                {users.length === 0 ? (
-                  <option value={userId}>Loading users…</option>
-                ) : (
-                  users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} ({u.role}, {u.team})
-                    </option>
-                  ))
-                )}
-              </select>
+                + Log enquiry
+              </button>
             </div>
           </div>
-        </aside>
+        </header>
 
         <main className="workspace">
           <div className="workspace-inner">
@@ -130,13 +141,14 @@ export default function App() {
                 key={userId}
                 currentUser={currentUser}
                 onOpenLead={(id) => setPage({ name: 'lead', id })}
-                onViewAll={() => setPage({ name: 'leads' })}
+                onViewAll={(preset) => openLeads(preset)}
                 onOpenForm={() => setPage({ name: 'form' })}
               />
             )}
             {page.name === 'leads' && (
               <LeadList
-                key={userId}
+                key={`${userId}-${listPreset?.nonce ?? 0}`}
+                initialFilter={listPreset}
                 onOpen={(id) => setPage({ name: 'lead', id })}
                 onOpenForm={() => setPage({ name: 'form' })}
               />
@@ -151,6 +163,16 @@ export default function App() {
             {page.name === 'form' && <EnquiryForm />}
           </div>
         </main>
+
+        <footer className="desk-footer">
+          <span className="desk-footer-brand">
+            <strong>Lead Desk</strong> · Enquiry routing &amp; daily IST digests
+          </span>
+          <span>
+            {formatISTToday()} ·{' '}
+            {currentUser ? `${currentUser.name} (${currentUser.team})` : 'Connecting…'}
+          </span>
+        </footer>
       </div>
     </>
   );

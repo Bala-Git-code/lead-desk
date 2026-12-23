@@ -1,7 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="7" fill="#141512"/>
-  <rect x="6" y="7" width="20" height="18" rx="3" fill="#115E4B" stroke="#F6F3EC" stroke-width="1.5"/>
-  <line x1="10" y1="12.5" x2="22" y2="12.5" stroke="#F6F3EC" stroke-width="1.8" stroke-linecap="round"/>
-  <line x1="10" y1="16.5" x2="18" y2="16.5" stroke="#FDBA74" stroke-width="1.8" stroke-linecap="round"/>
-  <circle cx="21" cy="19.5" r="2.2" fill="#EA580C"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="mmGrad" x1="0" y1="36" x2="36" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#82c341" />
+      <stop offset="100%" stop-color="#09ce91" />
+    </linearGradient>
+  </defs>
+  <rect width="36" height="36" rx="11" fill="url(#mmGrad)" />
+  <rect x="8.5" y="10.5" width="19" height="15" rx="4" fill="#1c1c1c" />
+  <path
+    d="M12 14.5L18 19L24 14.5"
+    stroke="#ffffff"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="26.5" cy="9.5" r="3.5" fill="#fdb913" stroke="#1c1c1c" stroke-width="1.2" />
 </svg>

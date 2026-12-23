@@ -4,12 +4,12 @@ import { StampAvatar, TeamStamp } from './theme.jsx';
 
 const PAGE_SIZE = 25;
 
-export default function LeadList({ onOpen, onOpenForm }) {
+export default function LeadList({ initialFilter, onOpen, onOpenForm }) {
   const [leads, setLeads] = useState(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
-  const [teamFilter, setTeamFilter] = useState('all');
-  const [ownerFilter, setOwnerFilter] = useState('all');
+  const [teamFilter, setTeamFilter] = useState(initialFilter?.team ?? 'all');
+  const [ownerFilter, setOwnerFilter] = useState(initialFilter?.owner ?? 'all');
   const [pageIndex, setPageIndex] = useState(0);
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export default function LeadList({ onOpen, onOpenForm }) {
 
   const teamsAvailable = useMemo(() => {
     if (!leads) return [];
-    return Array.from(new Set(leads.map((l) => l.team))).sort();
+    return Array.from(new Set(leads.map((l) => l.team))).sort((a, b) => a.localeCompare(b));
   }, [leads]);
 
   const filtered = useMemo(() => {
@@ -45,6 +45,7 @@ export default function LeadList({ onOpen, onOpenForm }) {
   const safePage = Math.min(pageIndex, totalPages - 1);
   const pageStart = safePage * PAGE_SIZE;
   const pageRows = filtered.slice(pageStart, pageStart + PAGE_SIZE);
+  const hasFilters = query.trim() !== '' || teamFilter !== 'all' || ownerFilter !== 'all';
 
   function resetFilters() {
     setQuery('');
@@ -53,33 +54,145 @@ export default function LeadList({ onOpen, onOpenForm }) {
     setPageIndex(0);
   }
 
+  let bodyContent;
+  if (!leads) {
+    bodyContent = (
+      <div className="card" style={{ marginBlockStart: '1.15rem' }}>
+        <div className="tape-list" aria-label="Loading enquiries">
+          <div className="skeleton-row" />
+          <div className="skeleton-row" />
+          <div className="skeleton-row" />
+          <div className="skeleton-row" />
+        </div>
+      </div>
+    );
+  } else if (filtered.length === 0) {
+    bodyContent = (
+      <div className="card empty-box" style={{ marginBlockStart: '1.15rem' }}>
+        <p>No enquiries match your current filters.</p>
+        <button type="button" className="btn btn-secondary btn-pill" onClick={resetFilters}>
+          Reset filters
+        </button>
+      </div>
+    );
+  } else {
+    bodyContent = (
+      <div className="card table-card" style={{ marginBlockStart: '1.15rem' }}>
+        <section aria-labelledby="leads-table-caption" className="table-scroll">
+          <table className="data-table">
+            <caption id="leads-table-caption" className="visually-hidden">
+              Enquiries accessible to your account
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Client</th>
+                <th scope="col">Ref</th>
+                <th scope="col">Team</th>
+                <th scope="col">Owner</th>
+                <th scope="col">Notes</th>
+                <th scope="col">Received (IST)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageRows.map((lead) => (
+                <tr key={lead.id}>
+                  <th scope="row">
+                    <button type="button" className="row-trigger" onClick={() => onOpen(lead.id)}>
+                      <StampAvatar name={lead.name} tone={lead.team} size="sm" />
+                      <span className="row-identity">
+                        <span className="row-name">{lead.name}</span>
+                        <span className="row-email">{lead.email}</span>
+                      </span>
+                    </button>
+                  </th>
+                  <td data-label="Ref" className="mono muted">
+                    #{String(lead.id).padStart(4, '0')}
+                  </td>
+                  <td data-label="Team">
+                    <TeamStamp team={lead.team} />
+                  </td>
+                  <td data-label="Owner">
+                    {lead.owner_name ?? <span className="unassigned-pill">Unassigned</span>}
+                  </td>
+                  <td data-label="Notes">
+                    <span className="note-count-chip">{lead.notes_count}</span>
+                  </td>
+                  <td data-label="Received">
+                    <span className="received-cell">
+                      <span>{formatIST(lead.created_at)}</span>
+                      <span className="arrow-chip" aria-hidden="true">
+                        ↗
+                      </span>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <div className="pager">
+          <span className="muted tabular" style={{ fontSize: '0.8rem' }}>
+            Showing {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, filtered.length)} of{' '}
+            {filtered.length}
+          </span>
+          <div className="pager-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm btn-pill"
+              disabled={safePage === 0}
+              onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
+            >
+              ← Prev
+            </button>
+            <span className="muted tabular" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+              {safePage + 1} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm btn-pill"
+              disabled={safePage >= totalPages - 1}
+              onClick={() => setPageIndex((p) => Math.min(totalPages - 1, p + 1))}
+            >
+              Next →
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <section aria-label="Enquiries ledger">
+    <section aria-label="Enquiries inbox">
       <header className="masthead">
         <div>
-          <p className="masthead-eyebrow">Team inbox</p>
+          <p className="eyebrow-pill">Team Inbox</p>
           <h1>
-            Enquiries
-            {leads && <span className="count-stamp">{filtered.length}</span>}
+            Enquiries<span className="brand-dot">.</span>
+            {leads && <span className="count-pill">{filtered.length}</span>}
           </h1>
           <p className="masthead-sub">
             {leads
-              ? `Showing ${filtered.length} of ${leads.length} accessible records.`
-              : 'Loading accessible records…'}
+              ? `Showing ${filtered.length} of ${leads.length} accessible leads.`
+              : 'Loading accessible leads…'}
           </p>
         </div>
-        <button type="button" className="btn btn-ink" onClick={onOpenForm}>
+        <button
+          type="button"
+          className="btn btn-mojito btn-pill mobile-only-cta"
+          onClick={onOpenForm}
+        >
           + Log enquiry
         </button>
       </header>
 
       {error && (
-        <div className="alert alert-error" role="alert" style={{ marginBlockStart: '1.25rem' }}>
+        <div className="alert alert-error" role="alert" style={{ marginBlockStart: '1.1rem' }}>
           <span>{error}</span>
         </div>
       )}
 
-      <div className="paper-card" style={{ marginBlockStart: '1.5rem', padding: '1rem' }}>
+      <div className="card" style={{ marginBlockStart: '1.25rem', padding: '0.9rem 1rem' }}>
         <search className="toolbar">
           <div className="search-box">
             <label htmlFor="lead-search" className="visually-hidden">
@@ -89,7 +202,7 @@ export default function LeadList({ onOpen, onOpenForm }) {
               id="lead-search"
               name="q"
               type="search"
-              className="input"
+              className="input input-pill"
               placeholder="Search name, email, phone, owner, or message…"
               value={query}
               autoCorrect="off"
@@ -102,7 +215,8 @@ export default function LeadList({ onOpen, onOpenForm }) {
             />
           </div>
 
-          <div className="tab-strip" role="group" aria-label="Filter by team">
+          <fieldset className="tab-strip">
+            <legend className="visually-hidden">Filter by team</legend>
             <button
               type="button"
               className="tab-btn"
@@ -128,7 +242,7 @@ export default function LeadList({ onOpen, onOpenForm }) {
                 {team}
               </button>
             ))}
-          </div>
+          </fieldset>
 
           <div style={{ minInlineSize: '175px' }}>
             <label htmlFor="owner-filter" className="visually-hidden">
@@ -137,7 +251,7 @@ export default function LeadList({ onOpen, onOpenForm }) {
             <select
               id="owner-filter"
               name="owner_filter"
-              className="select"
+              className="select select-pill"
               value={ownerFilter}
               onChange={(e) => {
                 setOwnerFilter(e.target.value);
@@ -149,99 +263,16 @@ export default function LeadList({ onOpen, onOpenForm }) {
               <option value="unassigned">Unassigned only</option>
             </select>
           </div>
+
+          {hasFilters && (
+            <button type="button" className="btn btn-ghost btn-sm btn-pill" onClick={resetFilters}>
+              Clear
+            </button>
+          )}
         </search>
       </div>
 
-      {!leads ? (
-        <div className="paper-card empty-box" style={{ marginBlockStart: '1.25rem' }}>
-          Loading enquiries…
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="paper-card empty-box" style={{ marginBlockStart: '1.25rem' }}>
-          <p>No enquiries match your current filters.</p>
-          <button type="button" className="btn btn-secondary" onClick={resetFilters}>
-            Reset filters
-          </button>
-        </div>
-      ) : (
-        <div className="ledger-card table-shell" style={{ marginBlockStart: '1.25rem' }}>
-          <div role="region" aria-labelledby="leads-table-caption" className="table-scroll">
-            <table className="ledger-table">
-              <caption id="leads-table-caption" className="visually-hidden">
-                Enquiries accessible to your account
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Client</th>
-                  <th scope="col">Ref</th>
-                  <th scope="col">Team</th>
-                  <th scope="col">Owner</th>
-                  <th scope="col">Notes</th>
-                  <th scope="col">Received (IST)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageRows.map((lead) => (
-                  <tr key={lead.id}>
-                    <th scope="row">
-                      <button type="button" className="row-trigger" onClick={() => onOpen(lead.id)}>
-                        <StampAvatar name={lead.name} tone={lead.team} size="sm" />
-                        <span className="row-identity">
-                          <span className="row-name">{lead.name}</span>
-                          <span className="row-email">{lead.email}</span>
-                        </span>
-                      </button>
-                    </th>
-                    <td data-label="Ref" className="mono muted">
-                      #{String(lead.id).padStart(4, '0')}
-                    </td>
-                    <td data-label="Team">
-                      <TeamStamp team={lead.team} />
-                    </td>
-                    <td data-label="Owner">
-                      {lead.owner_name ?? <span className="muted">Unassigned</span>}
-                    </td>
-                    <td data-label="Notes">
-                      <span className="note-count-chip">{lead.notes_count}</span>
-                    </td>
-                    <td data-label="Received" className="mono muted">
-                      {formatIST(lead.created_at)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="pager">
-            <span className="mono muted" style={{ fontSize: '0.78rem' }}>
-              ROWS {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, filtered.length)} OF{' '}
-              {filtered.length}
-            </span>
-            <div className="pager-actions">
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                disabled={safePage === 0}
-                onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
-              >
-                ← Prev
-              </button>
-              <span className="mono muted" style={{ fontSize: '0.78rem' }}>
-                {safePage + 1} / {totalPages}
-              </span>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                disabled={safePage >= totalPages - 1}
-                onClick={() => setPageIndex((p) => Math.min(totalPages - 1, p + 1))}
-              >
-                Next →
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {bodyContent}
     </section>
   );
 }
